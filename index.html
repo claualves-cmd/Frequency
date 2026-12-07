@@ -1,0 +1,778 @@
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#080914">
+<title>FREQUENCY — Your Music. Your World.</title>
+
+<style>
+:root {
+  --bg:#080914;
+  --panel:#111426;
+  --purple:#a855f7;
+  --blue:#22d3ee;
+  --text:#f4f3ff;
+  --muted:#8589a8;
+}
+
+* {box-sizing:border-box}
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial, sans-serif;
+  min-height:100vh;
+}
+
+button {font:inherit;cursor:pointer}
+
+.app {
+  max-width:1100px;
+  margin:auto;
+  padding:20px;
+}
+
+header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 0 25px;
+}
+
+.logo {
+  font-size:27px;
+  font-weight:900;
+  letter-spacing:4px;
+  background:linear-gradient(90deg,#c084fc,#22d3ee);
+  color:transparent;
+  background-clip:text;
+}
+
+.status {
+  font-size:10px;
+  letter-spacing:2px;
+  color:#4ade80;
+}
+
+.hero {
+  text-align:center;
+  margin:15px 0 25px;
+}
+
+.hero h1 {
+  font-size:clamp(25px,5vw,43px);
+  margin:0;
+  letter-spacing:3px;
+}
+
+.hero p {
+  color:var(--muted);
+  font-size:11px;
+  letter-spacing:3px;
+}
+
+.visualizer {
+  position:relative;
+  height:270px;
+  border-radius:20px;
+  overflow:hidden;
+  background:radial-gradient(ellipse at center,#20103d 0%,#101226 48%,#080914 100%);
+  border:1px solid #35305c;
+  box-shadow:0 0 35px #8b5cf633;
+}
+
+#visual {
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+.visual-label {
+  position:absolute;
+  bottom:15px;
+  left:18px;
+  font-size:10px;
+  letter-spacing:3px;
+  color:#c4b5fd;
+  pointer-events:none;
+}
+
+.visual-full {
+  position:absolute;
+  top:12px;
+  right:12px;
+  background:#ffffff15;
+  color:white;
+  border:1px solid #ffffff30;
+  border-radius:9px;
+  padding:9px;
+}
+
+.visual-modes {
+  display:flex;
+  gap:9px;
+  margin:15px 0 24px;
+  justify-content:center;
+  flex-wrap:wrap;
+}
+
+.mode {
+  background:#15182b;
+  border:1px solid #30344f;
+  color:#a5a9c5;
+  border-radius:30px;
+  padding:10px 19px;
+  font-size:11px;
+}
+
+.mode.active {
+  color:white;
+  border-color:var(--purple);
+  background:#7025a533;
+  box-shadow:0 0 15px #a855f744;
+}
+
+.player {
+  background:linear-gradient(145deg,#15182c,#0d1020);
+  border:1px solid #292d49;
+  border-radius:20px;
+  padding:20px;
+}
+
+.now {
+  display:flex;
+  align-items:center;
+  gap:15px;
+}
+
+.cover {
+  width:76px;
+  height:76px;
+  border-radius:13px;
+  flex-shrink:0;
+  background:linear-gradient(135deg,#7025a5,#0891b2);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:30px;
+  overflow:hidden;
+}
+
+.cover img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.track-info {min-width:0;flex:1}
+
+.track-info h2 {
+  font-size:17px;
+  margin:0 0 6px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.track-info p {
+  color:var(--muted);
+  font-size:12px;
+  margin:0;
+}
+
+.time-row {
+  display:flex;
+  justify-content:space-between;
+  color:#8589a8;
+  font-size:11px;
+  margin-top:22px;
+}
+
+input[type=range] {
+  width:100%;
+  accent-color:#a855f7;
+  cursor:pointer;
+}
+
+.controls {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:25px;
+  margin:17px 0;
+}
+
+.control {
+  border:0;
+  background:none;
+  color:#d5d4eb;
+  font-size:25px;
+  padding:5px;
+}
+
+.play {
+  width:61px;
+  height:61px;
+  border:0;
+  border-radius:50%;
+  color:#090914;
+  font-size:25px;
+  font-weight:bold;
+  background:linear-gradient(135deg,#c084fc,#22d3ee);
+  box-shadow:0 0 25px #a855f766;
+}
+
+.volume {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  max-width:230px;
+  margin:auto;
+  color:#aaaac5;
+}
+
+.section-title {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin:28px 0 14px;
+}
+
+.section-title h3 {
+  font-size:15px;
+  letter-spacing:1px;
+}
+
+.small {
+  font-size:11px;
+  color:var(--muted);
+}
+
+.upload {
+  display:block;
+  text-align:center;
+  padding:19px;
+  border:1px dashed #555078;
+  border-radius:15px;
+  color:#c4b5fd;
+  background:#a855f70b;
+  cursor:pointer;
+}
+
+.upload strong {display:block;margin-bottom:6px}
+
+.upload input {display:none}
+
+.song-list {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.song {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:#111426;
+  padding:12px;
+  border:1px solid #242941;
+  border-radius:12px;
+  cursor:pointer;
+}
+
+.song.selected {
+  border-color:#a855f7;
+  background:#a855f718;
+}
+
+.song-icon {
+  width:40px;
+  height:40px;
+  border-radius:9px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(135deg,#7025a5,#0891b2);
+}
+
+.song-info {flex:1;min-width:0}
+
+.song-info strong {
+  display:block;
+  font-size:13px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.song-info span {
+  font-size:11px;
+  color:var(--muted);
+}
+
+.song-time {
+  color:var(--muted);
+  font-size:11px;
+}
+
+.empty {
+  color:var(--muted);
+  text-align:center;
+  padding:25px 10px;
+  font-size:13px;
+}
+
+footer {
+  text-align:center;
+  padding:35px 0 15px;
+  font-size:10px;
+  color:#575b79;
+  letter-spacing:3px;
+}
+
+@media(max-width:600px) {
+  .app {padding:15px}
+  .visualizer {height:245px}
+  .controls {gap:19px}
+  .hero {margin-top:5px}
+}
+
+:fullscreen .visualizer {
+  width:100vw;
+  height:100vh;
+  border:0;
+  border-radius:0;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">FREQUENCY</div>
+  <div class="status">● PRIVATE MUSIC</div>
+</header>
+
+<div class="hero">
+  <h1>YOUR MUSIC. YOUR WORLD.</h1>
+  <p>FEEL THE FREQUENCY</p>
+</div>
+
+<section class="visualizer" id="visualBox">
+  <canvas id="visual"></canvas>
+  <button class="visual-full" onclick="fullscreen()">⛶</button>
+  <div class="visual-label" id="visualName">LASER MODE</div>
+</section>
+
+<div class="visual-modes">
+  <button class="mode active" data-mode="laser">LASER</button>
+  <button class="mode" data-mode="orbit">ORBIT</button>
+  <button class="mode" data-mode="thunder">THUNDER</button>
+</div>
+
+<section class="player">
+
+  <div class="now">
+    <div class="cover" id="cover">♫</div>
+    <div class="track-info">
+      <h2 id="trackTitle">FREQUENCY PLAYER</h2>
+      <p id="trackArtist">Escolhe uma música para começar</p>
+    </div>
+    <span style="color:#f472b6;font-size:23px">♥</span>
+  </div>
+
+  <div class="time-row">
+    <span id="currentTime">0:00</span>
+    <span id="duration">0:00</span>
+  </div>
+
+  <input type="range" id="progress" min="0" max="1000" value="0">
+
+  <div class="controls">
+    <button class="control" id="shuffle" title="Aleatório">⤨</button>
+    <button class="control" id="previous">|◀</button>
+    <button class="play" id="play">▶</button>
+    <button class="control" id="next">▶|</button>
+    <button class="control" id="repeat" title="Repetir">↻</button>
+  </div>
+
+  <div class="volume">
+    <span>🔈</span>
+    <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8">
+    <span>🔊</span>
+  </div>
+</section>
+
+<div class="section-title">
+  <h3>A MINHA BIBLIOTECA</h3>
+  <span class="small" id="songCount">0 músicas</span>
+</div>
+
+<label class="upload">
+  <strong>＋ ADICIONAR MÚSICAS</strong>
+  <span class="small">Seleciona ficheiros MP3 do teu dispositivo</span>
+  <input type="file" id="fileInput" accept="audio/*" multiple>
+</label>
+
+<div class="section-title">
+  <h3>AS MINHAS MÚSICAS</h3>
+  <span class="small">LOCAL</span>
+</div>
+
+<div class="song-list" id="songList">
+  <div class="empty">A tua biblioteca está à espera da primeira música.</div>
+</div>
+
+<footer>FREQUENCY · YOUR PRIVATE MUSIC UNIVERSE</footer>
+
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+const audio = document.getElementById("audio");
+const canvas = document.getElementById("visual");
+const ctx = canvas.getContext("2d");
+
+let songs = [];
+let current = -1;
+let mode = "laser";
+let audioContext = null;
+let analyser = null;
+let source = null;
+let frequencyData = null;
+let playing = false;
+let shuffled = false;
+let repeated = false;
+let particles = [];
+
+function resizeCanvas() {
+  const box = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = box.width * dpr;
+  canvas.height = box.height * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+window.addEventListener("resize",resizeCanvas);
+resizeCanvas();
+
+function setupAudio() {
+  if(audioContext) {
+    if(audioContext.state === "suspended") audioContext.resume();
+    return;
+  }
+
+  audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = audioContext.createAnalyser();
+  analyser.fftSize = 512;
+  analyser.smoothingTimeConstant = 0.82;
+
+  source = audioContext.createMediaElementSource(audio);
+  source.connect(analyser);
+  analyser.connect(audioContext.destination);
+
+  frequencyData = new Uint8Array(analyser.frequencyBinCount);
+}
+
+function formatTime(seconds) {
+  if(!Number.isFinite(seconds)) return "0:00";
+  const m = Math.floor(seconds/60);
+  const s = Math.floor(seconds%60);
+  return m+":"+String(s).padStart(2,"0");
+}
+
+document.getElementById("fileInput").addEventListener("change",e=>{
+  [...e.target.files].forEach(file=>{
+    if(!file.type.startsWith("audio/")) return;
+    songs.push({
+      name:file.name.replace(/\.[^/.]+$/,""),
+      file:file,
+      url:URL.createObjectURL(file)
+    });
+  });
+
+  renderList();
+
+  if(current === -1 && songs.length) loadSong(0);
+  e.target.value = "";
+});
+
+function renderList() {
+  const list = document.getElementById("songList");
+  document.getElementById("songCount").textContent =
+    songs.length+" músicas";
+
+  if(!songs.length) {
+    list.innerHTML='<div class="empty">A tua biblioteca está vazia.</div>';
+    return;
+  }
+
+  list.innerHTML="";
+
+  songs.forEach((song,index)=>{
+    const item=document.createElement("div");
+    item.className="song"+(index===current?" selected":"");
+    const icon=document.createElement("div");
+    icon.className="song-icon";
+    icon.textContent="♫";
+
+    const info=document.createElement("div");
+    info.className="song-info";
+    const title=document.createElement("strong");
+    title.textContent=song.name;
+    const artist=document.createElement("span");
+    artist.textContent="FREQUENCY MUSIC";
+    info.append(title,artist);
+
+    const symbol=document.createElement("span");
+    symbol.className="song-time";
+    symbol.textContent=index===current && playing?"♫":"▶";
+
+    item.append(icon,info,symbol);
+    item.addEventListener("click",()=>loadSong(index,true));
+    list.appendChild(item);
+  });
+}
+
+function loadSong(index,autoplay=false) {
+  if(index<0 || index>=songs.length) return;
+
+  current=index;
+  audio.src=songs[index].url;
+  document.getElementById("trackTitle").textContent=songs[index].name;
+  document.getElementById("trackArtist").textContent="FREQUENCY MUSIC";
+  document.getElementById("cover").textContent="♫";
+
+  renderList();
+
+  if(autoplay) {
+    setupAudio();
+    audio.play().then(updatePlayButton).catch(()=>{});
+  }
+}
+
+function updatePlayButton() {
+  playing=!audio.paused;
+  document.getElementById("play").textContent=playing?"Ⅱ":"▶";
+  renderList();
+}
+
+document.getElementById("play").addEventListener("click",()=>{
+  if(current===-1 && songs.length) loadSong(0);
+  if(current===-1) return;
+
+  setupAudio();
+
+  if(audio.paused) audio.play().catch(()=>{});
+  else audio.pause();
+
+  updatePlayButton();
+});
+
+document.getElementById("previous").onclick=()=>{
+  if(!songs.length) return;
+  loadSong((current-1+songs.length)%songs.length,true);
+};
+
+document.getElementById("next").onclick=nextSong;
+
+function nextSong() {
+  if(!songs.length) return;
+  let index;
+
+  if(shuffled && songs.length>1) {
+    do {index=Math.floor(Math.random()*songs.length);}
+    while(index===current);
+  } else {
+    index=(current+1)%songs.length;
+  }
+
+  loadSong(index,true);
+}
+
+audio.addEventListener("ended",()=>{
+  if(repeated) {
+    audio.currentTime=0;
+    audio.play();
+  } else if(current<songs.length-1 || shuffled) {
+    nextSong();
+  } else {
+    audio.currentTime=0;
+    updatePlayButton();
+  }
+});
+
+audio.addEventListener("loadedmetadata",()=>{
+  document.getElementById("duration").textContent=formatTime(audio.duration);
+});
+
+audio.addEventListener("timeupdate",()=>{
+  const progress=document.getElementById("progress");
+  if(Number.isFinite(audio.duration) && audio.duration>0) {
+    progress.value=audio.currentTime/audio.duration*1000;
+  }
+  document.getElementById("currentTime").textContent=formatTime(audio.currentTime);
+});
+
+document.getElementById("progress").addEventListener("input",e=>{
+  if(audio.duration) audio.currentTime=e.target.value/1000*audio.duration;
+});
+
+document.getElementById("volume").oninput=e=>{
+  audio.volume=e.target.value;
+};
+
+document.getElementById("shuffle").onclick=e=>{
+  shuffled=!shuffled;
+  e.currentTarget.style.color=shuffled?"#c084fc":"#d5d4eb";
+};
+
+document.getElementById("repeat").onclick=e=>{
+  repeated=!repeated;
+  e.currentTarget.style.color=repeated?"#c084fc":"#d5d4eb";
+};
+
+document.querySelectorAll(".mode").forEach(button=>{
+  button.addEventListener("click",()=>{
+    document.querySelectorAll(".mode").forEach(b=>b.classList.remove("active"));
+    button.classList.add("active");
+    mode=button.dataset.mode;
+    document.getElementById("visualName").textContent=mode.toUpperCase()+" MODE";
+  });
+});
+
+function fullscreen() {
+  const el=document.getElementById("visualBox");
+  if(!document.fullscreenElement) {
+    el.requestFullscreen?.();
+  } else {
+    document.exitFullscreen?.();
+  }
+}
+
+function getLevel() {
+  if(!analyser || !frequencyData) return 0.08;
+  analyser.getByteFrequencyData(frequencyData);
+  let total=0;
+  for(let i=0;i<frequencyData.length;i++) total+=frequencyData[i];
+  return total/frequencyData.length/255;
+}
+
+function draw() {
+  requestAnimationFrame(draw);
+
+  const w=canvas.clientWidth;
+  const h=canvas.clientHeight;
+  const level=getLevel();
+
+  ctx.clearRect(0,0,w,h);
+
+  if(mode==="laser") drawLaser(w,h,level);
+  if(mode==="orbit") drawOrbit(w,h,level);
+  if(mode==="thunder") drawThunder(w,h,level);
+}
+
+function drawLaser(w,h,level) {
+  const bars=80;
+  const center=h/2;
+
+  for(let i=0;i<bars;i++) {
+    let value=frequencyData ? frequencyData[i*2]/255 : 0.05;
+    let height=8+value*h*0.85;
+    let x=i*w/bars;
+    const gradient=ctx.createLinearGradient(0,center-height,x,center+height);
+    gradient.addColorStop(0,"#c084fc");
+    gradient.addColorStop(1,"#22d3ee");
+    ctx.strokeStyle=gradient;
+    ctx.lineWidth=2;
+    ctx.shadowBlur=14;
+    ctx.shadowColor="#a855f7";
+    ctx.beginPath();
+    ctx.moveTo(x,center-height/2);
+    ctx.lineTo(x,center+height/2);
+    ctx.stroke();
+  }
+
+  ctx.shadowBlur=0;
+
+  const pulse=level*35;
+  for(let i=0;i<7;i++) {
+    ctx.strokeStyle=`rgba(168,85,247,${0.13-i*0.014})`;
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.ellipse(w/2,h/2,40+i*27+pulse,15+i*13+pulse,0,0,Math.PI*2);
+    ctx.stroke();
+  }
+}
+
+function drawOrbit(w,h,level) {
+  const cx=w/2,cy=h/2;
+  const radius=Math.min(w,h)*0.19;
+  const pulse=level*55;
+
+  ctx.save();
+  ctx.translate(cx,cy);
+
+  for(let ring=0;ring<4;ring++) {
+    ctx.beginPath();
+    ctx.strokeStyle=ring%2?"#22d3ee55":"#a855f766";
+    ctx.lineWidth=1.5;
+    ctx.ellipse(0,0,radius+ring*17+pulse, (radius+ring*17)*0.52,ring*0.4+Date.now()*0.00015,0,Math.PI*2);
+    ctx.stroke();
+  }
+
+  for(let i=0;i<14;i++) {
+    const angle=Date.now()*0.0004+i*Math.PI*2/14;
+    const r=radius+Math.sin(angle*3)*pulse+25;
+    const x=Math.cos(angle)*r;
+    const y=Math.sin(angle)*r*.6;
+    const size=2+level*13;
+
+    ctx.shadowBlur=18;
+    ctx.shadowColor=i%2?"#22d3ee":"#c084fc";
+    ctx.fillStyle=i%2?"#22d3ee":"#d8b4fe";
+    ctx.beginPath();
+    ctx.arc(x,y,size,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+  ctx.shadowBlur=0;
+}
+
+function drawThunder(w,h,level) {
+  const cx=w/2,cy=h/2;
+  const intensity=level;
+
+  for(let ray=0;ray<9;ray++) {
+    const angle=ray*Math.PI*2/9+Date.now()*0.00015;
+    let x=cx,y=cy;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+
+    for(let step=0;step<7;step++) {
+      const distance=10+Math.random()*(10+intensity*35);
+      x+=Math.cos(angle)*distance;
+      y+=Math.sin(angle)*distance;
+      ctx.lineTo(x,y);
+    }
+
+    ctx.strokeStyle=ray%2?"#22d3ee":"#c084fc";
+    ctx.lineWidth=1+intensity*3;
+    ctx.shadowBlur=20;
+    ctx.shadowColor=ctx.strokeStyle;
+    ctx.stroke();
+  }
+
+  ctx.shadowBlur=0;
+}
+
+draw();
+</script>
+</body>
+</html>
