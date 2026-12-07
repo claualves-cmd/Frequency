@@ -25,23 +25,6 @@ button{color:inherit;cursor:pointer}
 .artist{margin-top:7px;font-size:12px;letter-spacing:.34em;color:var(--muted);font-weight:800}
 .stage{position:relative;border:1px solid var(--line);border-radius:27px;background:linear-gradient(145deg,#ffffff0a,#ffffff02);box-shadow:0 20px 70px #0007,inset 0 0 35px #ffffff04;overflow:hidden;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px}
 canvas#visualizer{position:absolute;inset:0;width:100%;height:100%;opacity:.48;pointer-events:none}
-.dancefloor{position:relative;width:100%;height:215px;display:flex;align-items:center;justify-content:center;gap:34px;z-index:1}
-.dancer{width:110px;height:190px;overflow:visible;filter:drop-shadow(0 0 9px var(--a));}
-.dancer.second{filter:drop-shadow(0 0 9px var(--b))}
-.dancer .figure{fill:none;stroke:var(--a);stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
-.dancer.second .figure{stroke:var(--b)}
-.dancer .head{fill:none;stroke:var(--a);stroke-width:4}
-.dancer.second .head{stroke:var(--b)}
-.dancer .limbs{transform-box:fill-box;transform-origin:50% 8%;animation:groove 1.15s ease-in-out infinite alternate}
-.dancer.second .limbs{animation-name:groove2;animation-duration:.92s;animation-delay:-.3s}
-.dancer .body{transform-box:fill-box;transform-origin:50% 50%;animation:bob .58s ease-in-out infinite alternate}
-.dancer.second .body{animation-delay:-.25s;animation-duration:.72s}
-@keyframes groove{0%{transform:rotate(-16deg) translateY(2px)}100%{transform:rotate(20deg) translateY(-5px)}}
-@keyframes groove2{0%{transform:rotate(20deg) translateY(-4px)}100%{transform:rotate(-23deg) translateY(3px)}}
-@keyframes bob{from{transform:translateY(2px) rotate(-2deg)}to{transform:translateY(-7px) rotate(3deg)}}
-.stage.paused .dancer .limbs,.stage.paused .dancer .body{animation-play-state:paused}
-.stage.paused .dancer{opacity:.55}
-.stage-label{z-index:2;position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.28em;color:var(--muted)}
 .track{text-align:center;padding:2px 6px}
 .track-title{font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .track-sub{font-size:12px;color:var(--muted);margin-top:5px}
@@ -80,8 +63,7 @@ input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
 .setting input{accent-color:var(--a);width:19px;height:19px}
 .note{font-size:10px;line-height:1.5;color:var(--muted);margin-top:14px}
 .hidden{display:none!important}
-@media(max-width:370px){.dancefloor{gap:10px}.dancer{width:100px}.controls{gap:10px}.stage{min-height:250px}}
-</style>
+@media(max-width:370px){</style>
 </head>
 <body>
 <div class="app">
@@ -100,29 +82,7 @@ input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
 
   <section class="stage paused" id="stage">
     <canvas id="visualizer"></canvas>
-    <div class="dancefloor" aria-label="Dois dançarinos">
-      <svg class="dancer" viewBox="0 0 110 190" aria-hidden="true">
-        <g class="body">
-          <circle class="head" cx="55" cy="24" r="13"/>
-          <path class="figure" d="M55 39 L55 94"/>
-          <g class="limbs">
-            <path class="figure" d="M55 49 L29 68 L18 51 M55 49 L78 35 L91 48"/>
-            <path class="figure" d="M55 94 L34 132 L23 166 M55 94 L76 128 L88 164"/>
-          </g>
-        </g>
-      </svg>
-      <svg class="dancer second" viewBox="0 0 110 190" aria-hidden="true">
-        <g class="body">
-          <circle class="head" cx="55" cy="24" r="13"/>
-          <path class="figure" d="M55 39 L55 94"/>
-          <g class="limbs">
-            <path class="figure" d="M55 49 L31 37 L17 51 M55 49 L81 66 L94 51"/>
-            <path class="figure" d="M55 94 L31 126 L40 164 M55 94 L79 132 L94 160"/>
-          </g>
-        </g>
-      </svg>
-    </div>
-    <div class="stage-label">TWO SOULS · ONE FREQUENCY</div>
+    <div class="stage-label">IN’TRUJAH · SOUND IN MOTION</div>
   </section>
 
   <section class="track">
@@ -344,13 +304,7 @@ input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
       ctx.strokeStyle=a;for(let i=0;i<24;i++){const x=(i/24)*w;const f=data?data[i*3]/255:0;const hh=8+f*h*.42+energy*12;ctx.beginPath();ctx.moveTo(x,h/2-hh);ctx.lineTo(x,h/2+hh);ctx.stroke();}
     }
     ctx.restore();
-    // Different movement accents: dancers keep their own groove, with stronger bounce on bass hits.
-    document.querySelectorAll('.dancer').forEach((d,i)=>{
-      const lift=audio.paused?0:energy*(i?8:11);
-      d.style.translate=`0 ${-lift}px`;
-      d.style.scale=String(1+energy*(i?.035:.05));
-    });
-  }
+}
   draw();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audioContext?.state==='suspended'&&!audio.paused)audioContext.resume().catch(()=>{});});
   renderList();
