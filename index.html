@@ -63,7 +63,8 @@ input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
 .setting input{accent-color:var(--a);width:19px;height:19px}
 .note{font-size:10px;line-height:1.5;color:var(--muted);margin-top:14px}
 .hidden{display:none!important}
-@media(max-width:370px){</style>
+@media(max-width:370px){.stage{min-height:250px}.controls{gap:10px}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -116,6 +117,7 @@ input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
 <section class="drawer" id="library">
   <div class="handle"></div>
   <div class="drawer-head"><h2>A TUA BIBLIOTECA</h2><button class="close" data-close>×</button></div>
+  <p class="note" id="storageStatus">A preparar a biblioteca deste dispositivo…</p>
   <input class="search" id="search" placeholder="Procurar música...">
   <div class="song-list" id="songList"></div>
   <div class="drawer-actions">
@@ -123,7 +125,7 @@ input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
     <button class="action" id="closeLibrary" data-close>FECHAR</button>
   </div>
   <input class="hidden" id="fileInput" type="file" accept="audio/*" multiple>
-  <p class="note">Nesta versão, as músicas são carregadas a partir do dispositivo. A biblioteca sincronizada na nuvem e os convites privados serão ligados numa fase seguinte.</p>
+  <p class="note">As músicas importadas ficam guardadas neste dispositivo, mesmo depois de fechares a aplicação ou instalares uma nova versão. A sincronização na nuvem e os convites privados serão ligados numa fase seguinte.</p>
 </section>
 
 <section class="drawer" id="settings">
@@ -235,7 +237,7 @@ input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
   $('previous').addEventListener('click',previousSong);
   $('shuffle').addEventListener('click',()=>{shuffle=!shuffle;$('shuffle').classList.toggle('active',shuffle);});
   $('repeat').addEventListener('click',()=>{repeat=!repeat;audio.loop=repeat;$('repeat').classList.toggle('active',repeat);});
-  $('favorite').addEventListener('click',()=>{if(current<0)return;songs[current].favorite=!songs[current].favorite;updateTrack();});
+  $('favorite').addEventListener('click',()=>{if(current<0)return;songs[current].favorite=!songs[current].favorite;saveFavorite(songs[current]);updateTrack();});
   audio.addEventListener('play',()=>{$('play').textContent='Ⅱ';stage.classList.remove('paused');});
   audio.addEventListener('pause',()=>{$('play').textContent='▶';stage.classList.add('paused');});
   audio.addEventListener('ended',()=>{if(!repeat)nextSong();});
@@ -248,11 +250,119 @@ input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
   $('volume').addEventListener('input',e=>{audio.volume=Number(e.target.value);$('volumeValue').textContent=Math.round(audio.volume*100)+'%';});
   $('visualMode').addEventListener('click',()=>{mode=(mode+1)%modes.length;$('visualMode').textContent='VISUAL: '+modes[mode];});
 
+  // Biblioteca persistente neste dispositivo (IndexedDB).
+  // Os ficheiros ficam guardados como Blobs e sobrevivem a recarregamentos
+  // e a novas versões publicadas no mesmo endereço/origem.
+  const DB_NAME = 'frequency-library-v1';
+  const STORE_NAME = 'tracks';
+  let dbPromise = null;
+
+  function openLibraryDB(){
+    if(dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve,reject)=>{
+      if(!('indexedDB' in window)){reject(new Error('IndexedDB indisponível'));return;}
+      const request = indexedDB.open(DB_NAME,1);
+      request.onupgradeneeded = ()=>{
+        const db = request.result;
+        if(!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME,{keyPath:'id'});
+      };
+      request.onsuccess = ()=>resolve(request.result);
+      request.onerror = ()=>reject(request.error || new Error('Não foi possível abrir a biblioteca.'));
+      request.onblocked = ()=>reject(new Error('Biblioteca ocupada noutra janela.'));
+    });
+    return dbPromise;
+  }
+
+  async function getSavedTracks(){
+    const db = await openLibraryDB();
+    return new Promise((resolve,reject)=>{
+      const tx = db.transaction(STORE_NAME,'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = ()=>resolve((req.result||[]).sort((a,b)=>(a.addedAt||0)-(b.addedAt||0)));
+      req.onerror = ()=>reject(req.error || new Error('Erro a ler músicas guardadas.'));
+    });
+  }
+
+  async function saveTrack(record){
+    const db = await openLibraryDB();
+    return new Promise((resolve,reject)=>{
+      const tx = db.transaction(STORE_NAME,'readwrite');
+      tx.objectStore(STORE_NAME).put(record);
+      tx.oncomplete = ()=>resolve();
+      tx.onerror = ()=>reject(tx.error || new Error('Erro a guardar música.'));
+      tx.onabort = ()=>reject(tx.error || new Error('Gravação cancelada.'));
+    });
+  }
+
+  async function saveFavorite(song){
+    if(!song || !song.id) return;
+    try{
+      const db = await openLibraryDB();
+      const tx = db.transaction(STORE_NAME,'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(song.id);
+      req.onsuccess = ()=>{
+        if(req.result){req.result.favorite=!!song.favorite;store.put(req.result);}
+      };
+    }catch(error){console.warn('Não foi possível guardar favorito:',error);}
+  }
+
+  async function restoreLibrary(){
+    const status = $('storageStatus');
+    try{
+      const saved = await getSavedTracks();
+      songs = saved.map(record=>({
+        id:record.id,
+        name:record.name,
+        blob:record.blob,
+        url:URL.createObjectURL(record.blob),
+        favorite:!!record.favorite,
+        addedAt:record.addedAt||0
+      }));
+      if(current<0 && songs.length) current=0;
+      renderList($('search').value);
+      updateTrack();
+      status.textContent = songs.length
+        ? `${songs.length} música(s) recuperada(s) da memória deste dispositivo.`
+        : 'Ainda não tens músicas guardadas. Importa-as uma vez e ficarão aqui.';
+    }catch(error){
+      console.error('Erro ao recuperar biblioteca:',error);
+      status.textContent = 'Não foi possível aceder ao armazenamento local deste navegador.';
+    }
+  }
+
   $('addMusic').addEventListener('click',()=>$('fileInput').click());
-  $('fileInput').addEventListener('change',e=>{
-    [...e.target.files].forEach(file=>songs.push({name:file.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(file),favorite:false}));
-    if(current<0&&songs.length)current=0;
-    renderList($('search').value);updateTrack();e.target.value='';
+  $('fileInput').addEventListener('change',async e=>{
+    const files=[...e.target.files].filter(file=>
+      file.type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(file.name)
+    );
+    if(!files.length){e.target.value='';return;}
+    const status=$('storageStatus');
+    status.textContent='A guardar as músicas neste dispositivo…';
+    let added=0;
+    for(const file of files){
+      const record={
+        id:(crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`),
+        name:file.name.replace(/\.[^.]+$/,''),
+        blob:file,
+        favorite:false,
+        addedAt:Date.now()+added
+      };
+      try{
+        await saveTrack(record);
+        songs.push({...record,url:URL.createObjectURL(file)});
+        added++;
+      }catch(error){
+        console.error('Falha ao guardar áudio:',error);
+        status.textContent='Não foi possível guardar. Confirma o espaço livre no dispositivo.';
+        break;
+      }
+    }
+    if(current<0 && songs.length) current=0;
+    renderList($('search').value);
+    updateTrack();
+    if(added) status.textContent=`${songs.length} música(s) guardada(s) neste dispositivo.`;
+    e.target.value='';
   });
   $('search').addEventListener('input',e=>renderList(e.target.value));
 
@@ -308,6 +418,7 @@ input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
   draw();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audioContext?.state==='suspended'&&!audio.paused)audioContext.resume().catch(()=>{});});
   renderList();
+  restoreLibrary();
 })();
 </script>
 </body>
