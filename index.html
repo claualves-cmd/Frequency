@@ -23,14 +23,22 @@ button{color:inherit;cursor:pointer}
 .brand{font-size:11px;letter-spacing:.28em;color:var(--muted);font-weight:800}
 .iconbtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#ffffff08;font-size:19px}
 .hero{text-align:center;padding:8px 0 0}
-.logo{font-size:clamp(34px,10vw,49px);font-weight:950;letter-spacing:.12em;line-height:1.05;display:inline-flex;gap:0;white-space:nowrap;color:#fff;text-shadow:0 0 18px var(--glow)}
+.logo{font-size:clamp(28px,8vw,38px);font-weight:950;letter-spacing:.12em;line-height:1.05;display:inline-flex;gap:0;white-space:nowrap;color:#fff;text-shadow:0 0 18px var(--glow)}
 .logo span{display:inline-block;transform-origin:50% 70%;transition:color .15s}
 .tagline{margin-top:9px;font-size:11px;letter-spacing:.24em;font-weight:800;color:var(--b)}
 .artist{margin-top:7px;font-size:12px;letter-spacing:.34em;color:var(--muted);font-weight:800}
-.stage{position:relative;border:1px solid var(--line);border-radius:27px;background:linear-gradient(145deg,#ffffff0a,#ffffff02);box-shadow:0 20px 70px #0007,inset 0 0 35px #ffffff04;overflow:hidden;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px}
+.stage{position:relative;border:1px solid var(--line);border-radius:30px;background:radial-gradient(circle at 50% 42%,var(--glow),transparent 58%),linear-gradient(145deg,#ffffff0d,#ffffff02);box-shadow:0 24px 80px #0008,inset 0 0 35px #ffffff05;overflow:hidden;min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 14px;gap:16px}
+.cover-disc{position:relative;z-index:1;width:min(58vw,218px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;color:#fff;box-shadow:0 22px 55px #000a,0 0 42px var(--glow),inset 0 0 0 1px #ffffff38;animation:spin 14s linear infinite;overflow:hidden}
+.cover-disc::before{content:"";position:absolute;inset:7%;border-radius:50%;background:repeating-radial-gradient(circle,#ffffff14 0 1px,transparent 1px 7px);mix-blend-mode:screen}
+.cover-disc::after{content:"";position:absolute;width:17%;aspect-ratio:1;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 5px #ffffff2e,0 0 0 1px #ffffff40}
+.stage.paused .cover-disc{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cover-initials{position:relative;z-index:1;font-size:clamp(34px,11vw,54px);font-weight:950;letter-spacing:.04em;text-shadow:0 4px 24px #0009;transform:translateY(-34px)}
+.cover-name{position:absolute;z-index:1;left:14%;right:14%;bottom:17%;font-size:10px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 2px 12px #000c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song-cover{width:48px;height:48px;flex:0 0 48px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:950;font-size:15px;letter-spacing:.03em;box-shadow:inset 0 0 0 1px #ffffff30,0 8px 20px #0006;text-shadow:0 2px 10px #0009}
 canvas#visualizer{position:absolute;inset:0;width:100%;height:100%;opacity:.48;pointer-events:none}
 .track{text-align:center;padding:2px 6px}
-.track-title{font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-title{font-size:clamp(21px,6vw,27px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .track-sub{font-size:12px;color:var(--muted);margin-top:5px}
 .progress-wrap{display:flex;align-items:center;gap:9px;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
 input[type=range]{accent-color:var(--a);width:100%;cursor:pointer}
@@ -97,6 +105,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offs
 
   <section class="stage paused" id="stage">
     <canvas id="visualizer"></canvas>
+    <div class="cover-disc" id="coverDisc" aria-hidden="true">
+      <div class="cover-initials" id="coverInitials">♪</div>
+      <div class="cover-name" id="coverName">in’trujah</div>
+    </div>
     <div class="stage-label">IN’TRUJAH · SOUND IN MOTION</div>
   </section>
 
@@ -214,6 +226,33 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offs
     if(!Number.isFinite(s)) return '0:00';
     return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   }
+  const coverPalettes=[
+    ['#7c3aed','#06b6d4'],['#db2777','#f59e0b'],['#059669','#84cc16'],
+    ['#dc2626','#f97316'],['#2563eb','#a855f7'],['#0891b2','#22c55e'],
+    ['#9333ea','#ec4899'],['#b45309','#eab308'],['#0f766e','#38bdf8'],
+    ['#be123c','#fb7185'],['#4338ca','#06b6d4'],['#65a30d','#14b8a6']
+  ];
+  function displayTitle(name){
+    return String(name||'')
+      .replace(/\s*\(\d+\)\s*$/,'')
+      .replace(/\s*\((?:remastered|add vocal|album\s*\d+)\)\s*/gi,' ')
+      .replace(/\s+/g,' ')
+      .trim() || 'Sem título';
+  }
+  function coverFor(song){
+    const title=displayTitle(song?.name||'Frequency');
+    let hash=0;
+    for(const char of title.toLowerCase()) hash=((hash<<5)-hash+char.codePointAt(0))|0;
+    const palette=coverPalettes[Math.abs(hash)%coverPalettes.length];
+    const words=title.replace(/[^\p{L}\p{N} ]/gu,' ').split(/\s+/).filter(Boolean);
+    const initials=(words.slice(0,2).map(word=>word[0]).join('')||'♪').toUpperCase();
+    const angle=Math.abs(hash)%360;
+    return {
+      title,
+      initials,
+      background:`conic-gradient(from ${angle}deg at 50% 50%, ${palette[0]}, ${palette[1]}, #111827, ${palette[0]})`
+    };
+  }
   function renderList(filter=''){
     const list=$('songList');list.innerHTML='';
     const filtered=songs.map((s,i)=>({...s,index:i})).filter(s=>
@@ -230,12 +269,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offs
       const row=document.createElement('div');row.className='song-row';
       const b=document.createElement('button');b.className='song'+(s.index===current?' current':'');
       b.setAttribute('aria-label','Reproduzir '+s.name);
+      const cover=coverFor(s);
+      const thumb=document.createElement('span');thumb.className='song-cover';thumb.textContent=cover.initials;thumb.style.background=cover.background;
       const n=document.createElement('span');n.className='num';n.textContent=String(s.index+1).padStart(2,'0');
-      const name=document.createElement('span');name.className='name';name.textContent=s.name;
+      const name=document.createElement('span');name.className='name';name.textContent=cover.title;
       const heart=document.createElement('span');heart.className='heart';heart.textContent=s.favorite?'♥':'';
       const source=document.createElement('span');source.className='heart';source.textContent=s.source==='remote'?'☁':'';
       source.title=s.source==='remote'?'Biblioteca central':'Neste dispositivo';
-      b.append(n,name,source,heart);b.addEventListener('click',()=>playSong(s.index));
+      b.append(thumb,n,name,source,heart);b.addEventListener('click',()=>playSong(s.index));
       const action=document.createElement('button');action.className='delete-song';
       if(s.source==='remote'){
         const downloaded=localSongs.some(local=>local.remoteId===s.id);
@@ -254,14 +295,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offs
   }
   function updateTrack(){
     const s=songs[current];
-    $('trackTitle').textContent=s?s.name:'Escolhe a tua música';
+    const cover=coverFor(s||{name:'Frequency'});
+    $('trackTitle').textContent=s?cover.title:'Escolhe a tua música';
+    $('coverDisc').style.background=cover.background;
+    $('coverInitials').textContent=s?cover.initials:'♪';
+    $('coverName').textContent=s?cover.title:'in’trujah';
     $('trackArtist').textContent='IN’TRUJAH';
     $('favorite').textContent=s?(s.favorite?'♥ FAVORITO':'♡ FAVORITO'):'♡ FAVORITO';
     $('favorite').classList.toggle('active',!!s?.favorite);
     renderList($('search').value);
     savePlaybackState();
     if('mediaSession' in navigator && s){
-      navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'In’Trujah',album:'FREQUENCY',artwork:[{src:'icon.svg',sizes:'512x512',type:'image/svg+xml'}]});
+      navigator.mediaSession.metadata=new MediaMetadata({title:cover.title,artist:'In’Trujah',album:'FREQUENCY',artwork:[{src:'icon.svg',sizes:'512x512',type:'image/svg+xml'}]});
     }
   }
   function setupAnalyser(){
