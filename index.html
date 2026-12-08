@@ -164,7 +164,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offs
   <p class="note">Atalhos no computador: espaço reproduz/pausa, ←/→ recua/avança 10 segundos, ↑/↓ ajusta o volume.</p>
 </section>
 
-<audio id="audio" preload="metadata"></audio>
+<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
 
 <script>
 (() => {
@@ -463,7 +463,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offs
         id:'remote:'+item.path,
         remoteId:'remote:'+item.path,
         name:cleanRemoteTitle(item.name),
-        url:item.download_url,
+        url:'https://'+REMOTE_LIBRARY.owner+'.github.io/'+REMOTE_LIBRARY.repo+'/'+item.path.split('/').map(encodeURIComponent).join('/'),
         favorite:favorites.has('remote:'+item.path),
         size:item.size||0,
         source:'remote',
