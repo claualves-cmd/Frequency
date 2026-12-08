@@ -1,4 +1,4 @@
-const CACHE_NAME = 'frequency-app-v4';
+const CACHE_NAME = 'frequency-app-v5';
 const APP_SHELL = [
   './',
   './index.html',
